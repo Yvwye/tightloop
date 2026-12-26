@@ -1,6 +1,17 @@
 # 变更日志（CHANGELOG）
 
-## M0 骨架（进行中，2026-12-26）
+## M1 渲染与灰盒（2026-12-26）
+
+- 新增 `src/platform/Gl.h/.cpp`：零外部依赖的 OpenGL 3.3 函数加载器（42 个函数 + 缺失常量/类型）。
+- 新增 `src/core/Math.h`：列主序 Mat4、Vec3、AABB 工具（透视/正交/lookAt/矩阵乘法）。
+- 新增 `src/render/Renderer.h/.cpp`：单例实例化前向渲染器，1000+ 静态盒子 2 个 draw call；6 平面视锥剔除；1024px 深度纹理阴影 + 3x3 PCF。
+- 新增 `src/physics/CharacterController.h/.cpp`：第一人称胶囊近似 AABB 控制器，轴分离 + 分步移动防穿墙，重力/跳跃/地面摩擦，鼠标锁心视角与渲染插值。
+- 新增 `src/gameplay/Greybox.h/.cpp`：80x80 灰盒房间 + 掩体 + 10x10x10 = 1000 个静态盒子（110 个碰撞体）。
+- 更新 `Engine.cpp`：在固定步长中驱动角色模拟（鼠标与按键沿只在首个物理步生效），HUD 增加 draw call 与可见/剔除计数。
+- 新增 `docs/ADR/0003-m1-zero-dep-gl-loader.md`；基准基线 `benchmarks/baseline_M1.csv`。
+- 验证：Release `/W4 /WX` 零告警；`--bench` 跑 600 帧，avg 0.51ms、p99 2.75ms、1% low 324.0fps，vis 1009/1010。
+
+## M0 骨架（2026-12-26）
 
 - 建立项目仓库结构、CMake 构建、MIT 许可、`.gitignore` 与 README。
 - 迁入框架底稿：`ARCHITECTURE.md`、`PERF_BUDGET.md`、`CODING_RULES.md`、`ADR/0001`、`ADR/0002`。

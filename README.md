@@ -6,7 +6,20 @@
 
 ## 当前进度
 
-- **M0 骨架**（进行中）：CMake 构建、Win32 窗口、OpenGL 3.3 上下文、固定步长主循环、帧内 arena、Profiler 与自动化 Benchmark。
+- **M0 骨架**（已完成）：CMake 构建、Win32 窗口、OpenGL 3.3 上下文、固定步长主循环、帧内 arena、Profiler 与自动化 Benchmark。
+- **M1 渲染与灰盒**（已完成）：实例化前向渲染、6 平面视锥剔除、1024px 阴影贴图、第一人称碰撞移动、1000 个静态盒子的灰盒房间。
+
+## 操作
+
+| 按键 | 功能 |
+|---|---|
+| `W A S D` | 移动 |
+| 鼠标 | 视角（锁定到窗口中心，无系统鼠标加速） |
+| `Shift` | 冲刺 |
+| `Space` | 跳跃 |
+| `ESC` | 退出 |
+
+窗口标题栏实时显示 fps、avg、p99、1% low、CPU 耗时、draw call 数与可见/总物体数。
 
 ## 构建
 
@@ -30,7 +43,7 @@ cmake --build build --config Release
 tightloop.exe --bench
 ```
 
-固定跑 10 秒，自动退出并把逐帧数据写到 `benchmarks/m0_baseline.csv`。
+固定跑 600 帧，自动退出并把逐帧数据写到 `benchmarks/baseline_M1.csv`（M0 基线为 `benchmarks/baseline_M0.csv`）。
 每个里程碑的性能预算与 5% 回归红线见 [`docs/PERF_BUDGET.md`](docs/PERF_BUDGET.md)。
 
 ## 文档

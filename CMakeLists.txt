@@ -9,10 +9,19 @@ add_executable(tightloop
     src/app/main.cpp
     src/platform/Window.h
     src/platform/Win32Window.cpp
+    src/platform/Gl.h
+    src/platform/Gl.cpp
     src/core/FrameArena.h
     src/core/Log.h
+    src/core/Math.h
     src/core/Engine.h
     src/core/Engine.cpp
+    src/physics/CharacterController.h
+    src/physics/CharacterController.cpp
+    src/render/Renderer.h
+    src/render/Renderer.cpp
+    src/gameplay/Greybox.h
+    src/gameplay/Greybox.cpp
     src/profile/Profiler.h
     src/profile/Profiler.cpp
 )
