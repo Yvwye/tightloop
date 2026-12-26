@@ -1,0 +1,46 @@
+# Build artifacts
+build/
+out/
+bin/
+obj/
+*.o
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.exe
+*.dll
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.vcxproj*
+*.sln
+.vs/
+.idea/
+.cache/
+
+# Credentials and local agent state (NEVER commit)
+.env
+.env.*
+*.key
+*.pem
+*.token
+auth.json
+.codex/
+.claude/
+.wetokens*
+*.bak
+*.bak-*
+
+# Local benchmark runs (keep baseline_M*.csv in repo)
+benchmarks/*.csv
+!benchmarks/baseline_*.csv
+
+# Unauthorized third-party assets (see docs/CODING_RULES.md)
+assets_raw/
+*.7z
+*.7z.*
+*.rar
+*.zip
