@@ -22,6 +22,10 @@ public:
     bool key_pressed_[256] = {};
     int client_w_ = 0;
     int client_h_ = 0;
+    bool mouse_left_ = false;
+    bool mouse_right_ = false;
+    bool mouse_left_pressed_ = false;
+    bool mouse_right_pressed_ = false;
 
     bool Create(const WindowConfig& cfg) override {
         WNDCLASSEXA wc{};
@@ -109,6 +113,12 @@ public:
 
         input.mouse_dx = 0;
         input.mouse_dy = 0;
+        input.mouse_left = mouse_left_;
+        input.mouse_right = mouse_right_;
+        input.mouse_left_pressed = mouse_left_pressed_;
+        input.mouse_right_pressed = mouse_right_pressed_;
+        mouse_left_pressed_ = false;
+        mouse_right_pressed_ = false;
         for (int i = 0; i < 256; ++i) {
             input.keys[i] = keys_[i];
             input.key_pressed[i] = key_pressed_[i];
@@ -174,6 +184,24 @@ private:
             if (self && vk >= 0 && vk < 256) self->keys_[vk] = false;
             return 0;
         }
+        case WM_LBUTTONDOWN:
+            if (self) {
+                if (!self->mouse_left_) self->mouse_left_pressed_ = true;
+                self->mouse_left_ = true;
+            }
+            return 0;
+        case WM_LBUTTONUP:
+            if (self) self->mouse_left_ = false;
+            return 0;
+        case WM_RBUTTONDOWN:
+            if (self) {
+                if (!self->mouse_right_) self->mouse_right_pressed_ = true;
+                self->mouse_right_ = true;
+            }
+            return 0;
+        case WM_RBUTTONUP:
+            if (self) self->mouse_right_ = false;
+            return 0;
         case WM_SIZE:
             if (self) {
                 self->client_w_ = static_cast<int>(LOWORD(lparam));

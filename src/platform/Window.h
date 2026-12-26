@@ -13,6 +13,10 @@ struct InputState {
     bool key_pressed[256] = {};
     int mouse_dx = 0;
     int mouse_dy = 0;
+    bool mouse_left = false;
+    bool mouse_right = false;
+    bool mouse_left_pressed = false;
+    bool mouse_right_pressed = false;
 };
 
 class IWindow {

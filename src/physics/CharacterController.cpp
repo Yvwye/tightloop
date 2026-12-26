@@ -1,7 +1,12 @@
 #include "physics/CharacterController.h"
+#include "core/Json.h"
+#include "core/Log.h"
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <iterator>
+#include <string>
 
 namespace tl {
 namespace {
@@ -12,16 +17,6 @@ constexpr int kKeyS = 0x53;
 constexpr int kKeyD = 0x44;
 constexpr int kKeySpace = 0x20;
 constexpr int kKeyShift = 0x10;
-
-constexpr float kWalkSpeed = 5.5f;
-constexpr float kSprintSpeed = 8.0f;
-constexpr float kGroundAccel = 55.0f;
-constexpr float kGroundFriction = 12.0f;
-constexpr float kAirAccel = 12.0f;
-constexpr float kGravity = 22.0f;
-constexpr float kJumpSpeed = 7.5f;
-constexpr float kMouseSensitivity = 0.0022f;
-constexpr float kMaxPitch = 1.48f;
 constexpr float kMaxSubstep = 0.2f;
 
 Aabb CharacterBox(const Character& ch) {
@@ -64,13 +59,43 @@ void MoveAxis(Character& ch, int axis, float delta,
 
 } // namespace
 
-void UpdateCharacter(Character& ch, const InputState& input, float dt,
-                     const std::vector<Aabb>& colliders) {
-    ch.prev_pos = ch.pos;
+bool LoadMovementConfig(const char* path, MovementConfig& cfg) {
+    std::ifstream fp(path);
+    if (!fp) {
+        Log::Warn("Cannot open movement config %s, using defaults", path);
+        return false;
+    }
+    const std::string text((std::istreambuf_iterator<char>(fp)), std::istreambuf_iterator<char>());
+    Json json;
+    if (!json.Parse(text)) {
+        Log::Error("Invalid movement config JSON: %s", path);
+        return false;
+    }
+    cfg.walk_speed = static_cast<float>(json.Number("walk_speed", cfg.walk_speed));
+    cfg.sprint_speed = static_cast<float>(json.Number("sprint_speed", cfg.sprint_speed));
+    cfg.ads_speed = static_cast<float>(json.Number("ads_speed", cfg.ads_speed));
+    cfg.ground_accel = static_cast<float>(json.Number("ground_accel", cfg.ground_accel));
+    cfg.ground_friction = static_cast<float>(json.Number("ground_friction", cfg.ground_friction));
+    cfg.air_accel = static_cast<float>(json.Number("air_accel", cfg.air_accel));
+    cfg.gravity = static_cast<float>(json.Number("gravity", cfg.gravity));
+    cfg.jump_speed = static_cast<float>(json.Number("jump_speed", cfg.jump_speed));
+    cfg.mouse_sensitivity = static_cast<float>(json.Number("mouse_sensitivity", cfg.mouse_sensitivity));
+    cfg.ads_mouse_multiplier = static_cast<float>(json.Number("ads_mouse_multiplier", cfg.ads_mouse_multiplier));
+    cfg.max_pitch = static_cast<float>(json.Number("max_pitch", cfg.max_pitch));
+    cfg.eye_height = static_cast<float>(json.Number("eye_height", cfg.eye_height));
+    return true;
+}
 
-    ch.yaw += static_cast<float>(input.mouse_dx) * kMouseSensitivity;
-    ch.pitch -= static_cast<float>(input.mouse_dy) * kMouseSensitivity;
-    ch.pitch = std::clamp(ch.pitch, -kMaxPitch, kMaxPitch);
+void UpdateCharacter(Character& ch, const InputState& input, float dt,
+                     const std::vector<Aabb>& colliders, const MovementConfig& cfg,
+                     float sensitivity_scale, bool ads) {
+    ch.prev_pos = ch.pos;
+    ch.eye_height = cfg.eye_height;
+
+    const float sens = cfg.mouse_sensitivity * sensitivity_scale;
+    ch.yaw += static_cast<float>(input.mouse_dx) * sens;
+    ch.pitch -= static_cast<float>(input.mouse_dy) * sens;
+    ch.pitch = std::clamp(ch.pitch, -cfg.max_pitch, cfg.max_pitch);
 
     const float fwd_x = std::sin(ch.yaw);
     const float fwd_z = -std::cos(ch.yaw);
@@ -89,13 +114,14 @@ void UpdateCharacter(Character& ch, const InputState& input, float dt,
         wish_z /= wish_len;
     }
 
-    const float target_speed = input.keys[kKeyShift] ? kSprintSpeed : kWalkSpeed;
-    const float accel = ch.grounded ? kGroundAccel : kAirAccel;
+    const float target_speed = ads ? cfg.ads_speed
+                                   : (input.keys[kKeyShift] ? cfg.sprint_speed : cfg.walk_speed);
+    const float accel = ch.grounded ? cfg.ground_accel : cfg.air_accel;
 
     if (ch.grounded) {
         const float speed = std::sqrt(ch.vel.x * ch.vel.x + ch.vel.z * ch.vel.z);
         if (speed > 1e-5f) {
-            const float drop = std::min(speed, kGroundFriction * dt);
+            const float drop = std::min(speed, cfg.ground_friction * dt);
             const float scale = (speed - drop) / speed;
             ch.vel.x *= scale;
             ch.vel.z *= scale;
@@ -112,10 +138,10 @@ void UpdateCharacter(Character& ch, const InputState& input, float dt,
     }
 
     if (input.key_pressed[kKeySpace] && ch.grounded) {
-        ch.vel.y = kJumpSpeed;
+        ch.vel.y = cfg.jump_speed;
         ch.grounded = false;
     }
-    ch.vel.y -= kGravity * dt;
+    ch.vel.y -= cfg.gravity * dt;
 
     const float dx = ch.vel.x * dt;
     const float dy = ch.vel.y * dt;

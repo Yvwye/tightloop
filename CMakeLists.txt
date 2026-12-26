@@ -20,8 +20,12 @@ add_executable(tightloop
     src/physics/CharacterController.cpp
     src/render/Renderer.h
     src/render/Renderer.cpp
+    src/render/ViewModel.h
+    src/render/ViewModel.cpp
     src/gameplay/Greybox.h
     src/gameplay/Greybox.cpp
+    src/gameplay/WeaponSystem.h
+    src/gameplay/WeaponSystem.cpp
     src/profile/Profiler.h
     src/profile/Profiler.cpp
 )

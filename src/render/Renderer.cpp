@@ -290,6 +290,7 @@ void Renderer::Render(const std::vector<Instance>& instances,
                       const Vec3& eye,
                       const Vec3& forward,
                       int view_w, int view_h,
+                      float fov_y_rad,
                       RenderStats& stats) {
     stats = {};
     if (instances.empty()) return;
@@ -302,7 +303,7 @@ void Renderer::Render(const std::vector<Instance>& instances,
     const Mat4 light_vp = Mat4Multiply(light_proj, light_view);
 
     const float aspect = view_h > 0 ? static_cast<float>(view_w) / static_cast<float>(view_h) : 1.0f;
-    const Mat4 proj = Mat4Perspective(1.2217f, aspect, 0.08f, 200.0f); // ~70 deg vertical FOV
+    const Mat4 proj = Mat4Perspective(fov_y_rad, aspect, 0.08f, 200.0f);
     const Vec3 look_at = Vec3Add(eye, forward);
     const Mat4 view = Mat4LookAt(eye, look_at, {0.0f, 1.0f, 0.0f});
     const Mat4 view_proj = Mat4Multiply(proj, view);

@@ -118,6 +118,8 @@ using GLintptr = std::ptrdiff_t;
     X(void, glDeleteProgram, GLuint) \
     X(GLint, glGetUniformLocation, GLuint, const GLchar*) \
     X(void, glUniform1i, GLint, GLint) \
+    X(void, glUniform1f, GLint, GLfloat) \
+    X(void, glUniform2f, GLint, GLfloat, GLfloat) \
     X(void, glUniformMatrix4fv, GLint, GLsizei, GLboolean, const GLfloat*) \
     X(void, glUniform3fv, GLint, GLsizei, const GLfloat*) \
     X(void, glGenVertexArrays, GLsizei, GLuint*) \

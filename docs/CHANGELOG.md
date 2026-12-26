@@ -1,5 +1,18 @@
 # 变更日志（CHANGELOG）
 
+## M2 手感原型与武器视图模型（2026-12-26）
+
+- 新增 `src/core/Json.h`：极简递归下降 JSON 解析器；`config/movement.json` 与 `config/weapons/rifle.json` 全量驱动手感参数。
+- 扩展 `IWindow`/`Win32Window`：左右鼠标键状态与按下沿。
+- 扩展 `CharacterController`：移动配置数据驱动，ADS 降速与灵敏度缩放。
+- 新增 `src/gameplay/WeaponSystem.h/.cpp`：射速、弹匣、换弹、ADS 插值、垂直/水平后坐与自动回正、视图模型后坐/摆动、AABB 射线命中与 hitmarker。
+- 新增 `src/render/ViewModel.h/.cpp`：`.tlm` 网格加载、第一人称视图模型渲染（清深度独立绘制）、2D 准星与 × 形 hitmarker。
+- 新增 `tools/fbx_to_tlm.py` 与 `assets/models/honeybadger.tlm`（CC BY 4.0，见 `assets/CREDITS.md`）；`src/gameplay/Greybox.cpp` 增加 3 个红色靶子。
+- `Renderer::Render` 增加动态 FOV 参数，ADS 时世界视角同步收窄。
+- 修复：JSON 解析器根节点类型漏设导致配置静默回退默认值；解析器游标与数据混在同一对象导致崩溃。
+- 新增 `docs/ADR/0004-asset-format-and-licensing.md`；基准基线 `benchmarks/baseline_M2.csv`。
+- 验证：Release `/W4 /WX` 零告警；`--bench` 600 帧 avg 0.56ms、p99 2.44ms、1% low 394.4fps；截屏确认枪模型、准星、靶子正常。
+
 ## M1 渲染与灰盒（2026-12-26）
 
 - 新增 `src/platform/Gl.h/.cpp`：零外部依赖的 OpenGL 3.3 函数加载器（42 个函数 + 缺失常量/类型）。

@@ -35,6 +35,15 @@ GreyboxLevel BuildGreyboxLevel() {
     AddBox(level, {  0.0f, 0.0f, -5.0f}, {  2.0f, 1.4f, -3.0f}, cover_col, true);
     AddBox(level, {  0.0f, 0.0f,  3.0f}, {  2.0f, 1.4f,  5.0f}, cover_col, true);
 
+    // Shooting targets (also tracked separately for hit detection).
+    const Vec3 target_col{0.78f, 0.22f, 0.20f};
+    const Vec3 target_min[3] = {{-4.1f, 0.6f, -6.4f}, {-4.1f, 1.0f, -0.4f}, {4.9f, 0.8f, -0.4f}};
+    const Vec3 target_max[3] = {{-3.9f, 1.8f, -5.6f}, {-3.9f, 2.2f,  0.4f}, {5.1f, 2.0f,  0.4f}};
+    for (int i = 0; i < 3; ++i) {
+        AddBox(level, target_min[i], target_max[i], target_col, false);
+        level.targets.push_back({target_min[i], target_max[i]});
+    }
+
     // 10 x 10 x 10 = 1000 static boxes for instancing / frustum culling benchmark.
     const Vec3 palette[3] = {
         {0.48f, 0.56f, 0.62f},

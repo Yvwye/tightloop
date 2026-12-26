@@ -1,0 +1,14 @@
+{
+  "walk_speed": 5.5,
+  "sprint_speed": 8.0,
+  "ads_speed": 2.8,
+  "ground_accel": 60.0,
+  "ground_friction": 12.0,
+  "air_accel": 14.0,
+  "gravity": 22.0,
+  "jump_speed": 7.5,
+  "mouse_sensitivity": 0.0022,
+  "ads_mouse_multiplier": 0.55,
+  "max_pitch": 1.48,
+  "eye_height": 1.62
+}

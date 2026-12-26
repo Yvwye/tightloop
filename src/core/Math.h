@@ -88,6 +88,46 @@ inline Mat4 Mat4LookAt(const Vec3& eye, const Vec3& target, const Vec3& up) {
     return out;
 }
 
+inline Mat4 Mat4Translation(const Vec3& t) {
+    Mat4 out{};
+    out.m[12] = t.x; out.m[13] = t.y; out.m[14] = t.z;
+    return out;
+}
+
+inline Mat4 Mat4Scale(const Vec3& s) {
+    Mat4 out{};
+    out.m[0] = s.x; out.m[5] = s.y; out.m[10] = s.z;
+    return out;
+}
+
+inline Mat4 Mat4RotationY(float rad) {
+    Mat4 out{};
+    const float c = std::cos(rad), s = std::sin(rad);
+    out.m[0] = c; out.m[2] = -s;
+    out.m[8] = s; out.m[10] = c;
+    return out;
+}
+
+inline Mat4 Mat4RotationX(float rad) {
+    Mat4 out{};
+    const float c = std::cos(rad), s = std::sin(rad);
+    out.m[5] = c; out.m[6] = s;
+    out.m[9] = -s; out.m[10] = c;
+    return out;
+}
+
+inline Mat4 Mat4RotationZ(float rad) {
+    Mat4 out{};
+    const float c = std::cos(rad), s = std::sin(rad);
+    out.m[0] = c; out.m[1] = s;
+    out.m[4] = -s; out.m[5] = c;
+    return out;
+}
+
+inline Vec3 Vec3Lerp(const Vec3& a, const Vec3& b, float t) {
+    return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t};
+}
+
 struct Aabb {
     Vec3 min{};
     Vec3 max{};

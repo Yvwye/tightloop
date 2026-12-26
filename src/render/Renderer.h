@@ -31,6 +31,7 @@ public:
                 const Vec3& eye,
                 const Vec3& forward,
                 int view_w, int view_h,
+                float fov_y_rad,
                 RenderStats& stats);
 
 private:
