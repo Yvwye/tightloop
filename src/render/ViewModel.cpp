@@ -1,6 +1,8 @@
 #include "render/ViewModel.h"
 #include "core/Log.h"
+#include "render/BitmapFont.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
@@ -60,6 +62,38 @@ void main() {
     outColor = vec4(uColor, 1.0);
 }
 )";
+
+const char* kTextVs = R"(
+#version 330 core
+layout(location = 0) in vec2 aPos;
+layout(location = 1) in vec2 aUv;
+layout(location = 2) in vec3 aColor;
+uniform vec2 uViewSize;
+out vec2 vUv;
+out vec3 vColor;
+void main() {
+    vec2 ndc = vec2(aPos.x / uViewSize.x * 2.0 - 1.0,
+                    1.0 - aPos.y / uViewSize.y * 2.0);
+    gl_Position = vec4(ndc, 0.0, 1.0);
+    vUv = aUv;
+    vColor = aColor;
+}
+)";
+
+const char* kTextFs = R"(
+#version 330 core
+uniform sampler2D uTex;
+in vec2 vUv;
+in vec3 vColor;
+out vec4 outColor;
+void main() {
+    if (texture(uTex, vUv).r < 0.5) discard;
+    outColor = vec4(vColor, 1.0);
+}
+)";
+
+constexpr int kMaxTextChars = 2048;
+constexpr int kTextFloatsPerVert = 7;
 
 GLuint CompileShaderSrc(GLenum type, const char* src) {
     GLuint s = glCreateShader(type);
@@ -131,7 +165,65 @@ bool ViewModel::Compile() {
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 8, nullptr);
     glBindVertexArray(0);
+
+    GLuint tvs = CompileShaderSrc(GL_VERTEX_SHADER, kTextVs);
+    GLuint tfs = CompileShaderSrc(GL_FRAGMENT_SHADER, kTextFs);
+    if (!tvs || !tfs) return false;
+    text_program_ = LinkProgramSrc(tvs, tfs);
+    if (!text_program_) return false;
+    u_text_view_ = glGetUniformLocation(text_program_, "uViewSize");
+    u_text_tex_ = glGetUniformLocation(text_program_, "uTex");
+    BuildFontTexture();
+
+    glGenVertexArrays(1, &text_vao_);
+    glBindVertexArray(text_vao_);
+    glGenBuffers(1, &text_vbo_);
+    glBindBuffer(GL_ARRAY_BUFFER, text_vbo_);
+    glBufferData(GL_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(kMaxTextChars * 6 * kTextFloatsPerVert * sizeof(float)),
+                 nullptr, GL_DYNAMIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, kTextFloatsPerVert * 4,
+                          reinterpret_cast<const void*>(0));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, kTextFloatsPerVert * 4,
+                          reinterpret_cast<const void*>(8));
+    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, kTextFloatsPerVert * 4,
+                          reinterpret_cast<const void*>(16));
+    glBindVertexArray(0);
+    text_verts_.reserve(kMaxTextChars * 6 * kTextFloatsPerVert);
     return true;
+}
+
+void ViewModel::BuildFontTexture() {
+    std::vector<unsigned char> pixels(128 * 64 * 4, 0);
+    for (int i = 0; i < 95; ++i) {
+        const int col = i % 16;
+        const int row = i / 16;
+        const char* bits = kGlyphBits[i];
+        for (int r = 0; r < 7; ++r) {
+            for (int c = 0; c < 5; ++c) {
+                if (bits[r * 5 + c] != '1') continue;
+                const int tx = col * 8 + c;
+                const int ty = 63 - (row * 8 + r);
+                const std::size_t base = (static_cast<std::size_t>(ty) * 128 + tx) * 4;
+                pixels[base] = 255;
+                pixels[base + 1] = 255;
+                pixels[base + 2] = 255;
+                pixels[base + 3] = 255;
+            }
+        }
+    }
+    glGenTextures(1, &font_tex_);
+    glBindTexture(GL_TEXTURE_2D, font_tex_);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 128, 64, 0, GL_RGBA,
+                 GL_UNSIGNED_BYTE, pixels.data());
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 bool ViewModel::Init() {
@@ -213,6 +305,56 @@ void ViewModel::DrawRect(float x, float y, float w, float h, float angle,
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
 }
 
+void ViewModel::BeginHud(int view_w, int view_h) {
+    (void)view_w;
+    (void)view_h;
+    text_verts_.clear();
+}
+
+void ViewModel::DrawText(float x, float y, float pixel_height, const char* text,
+                         const Vec3& color) {
+    if (!text || !text_program_) return;
+    const float px = pixel_height / 7.0f;
+    const float size = 8.0f * px;
+    const float step = 6.0f * px;
+    float cx = x;
+    for (const char* p = text; *p; ++p) {
+        const unsigned char c = static_cast<unsigned char>(*p);
+        if (c >= 32 && c <= 126) {
+            if (text_verts_.size() + 42 <= static_cast<std::size_t>(kMaxTextChars) * 42) {
+                const int idx = c - 32;
+                const int col = idx % 16;
+                const int row = idx / 16;
+                const float u0 = (col * 8) / 128.0f;
+                const float u1 = ((col + 1) * 8) / 128.0f;
+                const float v0 = (56 - row * 8) / 64.0f;
+                const float v1 = (64 - row * 8) / 64.0f;
+                const float verts[6][7] = {
+                    {cx,       y,        u0, v1, color.x, color.y, color.z},
+                    {cx,       y + size, u0, v0, color.x, color.y, color.z},
+                    {cx + size, y + size, u1, v0, color.x, color.y, color.z},
+                    {cx,       y,        u0, v1, color.x, color.y, color.z},
+                    {cx + size, y + size, u1, v0, color.x, color.y, color.z},
+                    {cx + size, y,        u1, v1, color.x, color.y, color.z},
+                };
+                for (int v = 0; v < 6; ++v) {
+                    for (int k = 0; k < 7; ++k) text_verts_.push_back(verts[v][k]);
+                }
+            }
+            cx += step;
+        } else {
+            cx += step;
+        }
+    }
+}
+
+void ViewModel::DrawBar(float x, float y, float w, float h, float ratio,
+                        const Vec3& fill, const Vec3& bg, int view_w, int view_h) {
+    DrawRect(x, y, w, h, 0.0f, bg, view_w, view_h);
+    const float r = std::max(0.0f, std::min(1.0f, ratio));
+    if (r > 0.0f) DrawRect(x, y, w * r, h, 0.0f, fill, view_w, view_h);
+}
+
 void ViewModel::Render(const Mat4& model, float ads_alpha, bool hitmarker,
                        int view_w, int view_h) {
     // Clear depth only so the viewmodel never clips into world geometry.
@@ -251,10 +393,31 @@ void ViewModel::Render(const Mat4& model, float ads_alpha, bool hitmarker,
         DrawRect(cx + hd - hl * 0.5f, cy - hd - thick * 0.5f, hl, thick, -a, hit_color, view_w, view_h);
         DrawRect(cx - hd - hl * 0.5f, cy + hd - thick * 0.5f, hl, thick, -a, hit_color, view_w, view_h);
     }
+
+    if (!text_verts_.empty() && text_program_) {
+        glUseProgram(text_program_);
+        glUniform2f(u_text_view_, static_cast<float>(view_w > 0 ? view_w : 1),
+                    static_cast<float>(view_h > 0 ? view_h : 1));
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, font_tex_);
+        glUniform1i(u_text_tex_, 0);
+        glBindVertexArray(text_vao_);
+        glBindBuffer(GL_ARRAY_BUFFER, text_vbo_);
+        glBufferSubData(GL_ARRAY_BUFFER, 0,
+                        static_cast<GLsizeiptr>(text_verts_.size() * sizeof(float)),
+                        text_verts_.data());
+        ::glDrawArrays(GL_TRIANGLES, 0,
+                       static_cast<GLsizei>(text_verts_.size() / kTextFloatsPerVert));
+        glBindVertexArray(0);
+    }
     glEnable(GL_DEPTH_TEST);
 }
 
 void ViewModel::Shutdown() {
+    if (text_vbo_) glDeleteBuffers(1, &text_vbo_);
+    if (text_vao_) glDeleteVertexArrays(1, &text_vao_);
+    if (font_tex_) glDeleteTextures(1, &font_tex_);
+    if (text_program_) glDeleteProgram(text_program_);
     if (hud_vbo_) glDeleteBuffers(1, &hud_vbo_);
     if (hud_ebo_) glDeleteBuffers(1, &hud_ebo_);
     if (hud_vao_) glDeleteVertexArrays(1, &hud_vao_);

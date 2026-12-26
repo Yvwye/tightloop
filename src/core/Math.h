@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 
 namespace tl {
@@ -137,6 +138,31 @@ inline bool AabbOverlaps(const Aabb& a, const Aabb& b) {
     return a.min.x < b.max.x && a.max.x > b.min.x &&
            a.min.y < b.max.y && a.max.y > b.min.y &&
            a.min.z < b.max.z && a.max.z > b.min.z;
+}
+
+// Slab ray-AABB intersection. Returns nearest entry t in [0, max_t].
+inline bool RayAabb(const Vec3& origin, const Vec3& dir,
+                    const Aabb& box, float max_t, float& hit_t) {
+    float tmin = 0.0f;
+    float tmax = max_t;
+    const float o[3] = {origin.x, origin.y, origin.z};
+    const float d[3] = {dir.x, dir.y, dir.z};
+    const float mn[3] = {box.min.x, box.min.y, box.min.z};
+    const float mx[3] = {box.max.x, box.max.y, box.max.z};
+    for (int i = 0; i < 3; ++i) {
+        if (std::abs(d[i]) < 1e-8f) {
+            if (o[i] < mn[i] || o[i] > mx[i]) return false;
+        } else {
+            float t1 = (mn[i] - o[i]) / d[i];
+            float t2 = (mx[i] - o[i]) / d[i];
+            if (t1 > t2) std::swap(t1, t2);
+            tmin = std::max(tmin, t1);
+            tmax = std::min(tmax, t2);
+            if (tmin > tmax) return false;
+        }
+    }
+    hit_t = tmin;
+    return true;
 }
 
 } // namespace tl

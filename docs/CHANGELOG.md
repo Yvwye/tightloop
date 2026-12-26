@@ -1,5 +1,19 @@
 # 变更日志（CHANGELOG）
 
+## M3 摸金闭环（2026-12-26）
+
+- 新增 `config/items.json`（7 种物品、4 张加权搜刮表）与 `config/raid.json`（6 个容器、4 个哨兵、撤离点与 AI 参数），全部数据驱动。
+- 新增 `src/gameplay/items/`：物品定义表、稀有度/价值/重量/占格、加权随机搜刮。
+- 新增 `src/gameplay/inventory/GridInventory.h/.cpp`：二维网格放置、旋转、堆叠、自动整理与价值/重量统计。
+- 新增 `src/gameplay/ai/Sentinel.h/.cpp`：哨兵有限状态机（巡逻/警觉/追击/攻击/死亡）、视锥 + 射线视线、分帧感知调度、分轴滑墙移动、击杀掉落容器；命中判定复用 `Math.h` 的公共 `RayAabb`。
+- 新增 `src/gameplay/raid/RaidState.h/.cpp`：战局状态机（InRaid/Extracting/Extracted/Dead）、容器搜刮、医疗包治疗、撤离倒计时、受击反馈与撤离点脉冲渲染。
+- 新增 `src/save/SaveSystem.h/.cpp` 与 `src/gameplay/meta/MetaState.h/.cpp`：局外仓库、战局隔离、撤离成功才提交、`MoveFileExA` 原子替换写盘与版本号校验；`save/*.json` 加入 `.gitignore`。
+- 扩展 `src/render/ViewModel.h/.cpp` 与 `src/render/BitmapFont.h`：程序化 5×7 位图字模纹理 + 单批 `glDrawArrays` 的 HUD 文本、HP 条与结算面板。
+- 扩展 `WeaponSystem` 输出命中目标索引，使步枪伤害作用于哨兵；新增 `E` 搜刮、`Q` 使用医疗包、`F` 开始新战局、`Tab` 背包清单。
+- 新增 `tests/test_m3.cpp`（`tightloop_test` 目标 + CTest）：验证背包、搜刮、原子存档、撤离与死亡分支、重启读档。
+- 新增 `docs/ADR/0005-m3-raid-loop-and-save.md`；基准基线 `benchmarks/baseline_M3.csv`。
+- 验证：Release `/W4 /WX` 零告警；逻辑测试全部通过；`--bench` 600 帧 avg 0.55ms、p99 1.65ms、1% low 601.0fps（对比 M2 avg 0.56ms / p99 2.44ms，无退化）；实机截屏确认 HUD、容器、撤离点与枪模型正常。
+
 ## M2 手感原型与武器视图模型（2026-12-26）
 
 - 新增 `src/core/Json.h`：极简递归下降 JSON 解析器；`config/movement.json` 与 `config/weapons/rifle.json` 全量驱动手感参数。

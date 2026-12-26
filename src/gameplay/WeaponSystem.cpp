@@ -65,33 +65,10 @@ float WeaponSystem::Random01() {
     return static_cast<float>(rng_ & 0x00FFFFFFu) / 16777216.0f;
 }
 
-bool WeaponSystem::RayAabb(const Vec3& origin, const Vec3& dir,
-                           const Aabb& box, float max_t, float& hit_t) {
-    float tmin = 0.0f;
-    float tmax = max_t;
-    const float o[3] = {origin.x, origin.y, origin.z};
-    const float d[3] = {dir.x, dir.y, dir.z};
-    const float mn[3] = {box.min.x, box.min.y, box.min.z};
-    const float mx[3] = {box.max.x, box.max.y, box.max.z};
-    for (int i = 0; i < 3; ++i) {
-        if (std::abs(d[i]) < 1e-8f) {
-            if (o[i] < mn[i] || o[i] > mx[i]) return false;
-        } else {
-            float t1 = (mn[i] - o[i]) / d[i];
-            float t2 = (mx[i] - o[i]) / d[i];
-            if (t1 > t2) std::swap(t1, t2);
-            tmin = std::max(tmin, t1);
-            tmax = std::min(tmax, t2);
-            if (tmin > tmax) return false;
-        }
-    }
-    hit_t = tmin;
-    return true;
-}
-
 void WeaponSystem::Update(float dt, const InputState& input, Character& ch,
                           const std::vector<Aabb>& colliders, const std::vector<Aabb>& targets,
-                          int& shots, int& hits) {
+                          int& shots, int& hits, int& hit_index) {
+    hit_index = -1;
     const float ads_target = input.mouse_right ? 1.0f : 0.0f;
     const float ads_step = cfg_.ads_time > 1e-4f ? dt / cfg_.ads_time : 1.0f;
     ads_alpha_ = std::clamp(ads_alpha_ + (ads_target > ads_alpha_ ? ads_step : -ads_step),
@@ -151,6 +128,7 @@ void WeaponSystem::Update(float dt, const InputState& input, Character& ch,
         }
         if (hit_target >= 0) {
             ++hits;
+            hit_index = hit_target;
             hitmarker_timer_ = cfg_.hitmarker_seconds;
         }
     }

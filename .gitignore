@@ -34,6 +34,10 @@ auth.json
 *.bak
 *.bak-*
 
+# Local player profile (runtime save, never commit)
+save/*.json
+save/*.tmp
+
 # Local benchmark runs (keep baseline_M*.csv in repo)
 benchmarks/*.csv
 !benchmarks/baseline_*.csv

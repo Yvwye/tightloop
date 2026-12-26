@@ -38,7 +38,7 @@ public:
     void Init(const WeaponConfig& cfg);
     void Update(float dt, const InputState& input, Character& ch,
                 const std::vector<Aabb>& colliders, const std::vector<Aabb>& targets,
-                int& shots, int& hits);
+                int& shots, int& hits, int& hit_index);
 
     Mat4 ViewModelMatrix() const;
     float AdsAlpha() const { return ads_alpha_; }
@@ -50,8 +50,6 @@ public:
     const std::string& Name() const { return cfg_.name; }
 
 private:
-    static bool RayAabb(const Vec3& origin, const Vec3& dir,
-                        const Aabb& box, float max_t, float& hit_t);
     float Random01();
 
     WeaponConfig cfg_{};
