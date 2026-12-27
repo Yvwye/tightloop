@@ -1,5 +1,11 @@
 # 变更日志（CHANGELOG）
 
+## 修复：双击 exe 闪退（2026-12-27）
+
+- `src/app/main.cpp` 新增 `EnsureProjectRoot()`：用 `GetModuleFileNameA` 从可执行文件位置向上查找含 `config/items.json` 与 `assets/models/honeybadger.tlm` 的项目根目录并切换工作目录。此前双击 `build\Release\tightloop.exe` 时工作目录为 `build\Release`，找不到配置与模型直接退出。
+- 新增 `start.bat`：双击启动并保留错误输出，便于排查。
+- 验证：从 `build/Release` 目录直接启动成功加载全部配置与模型；发键交互冒烟（移动、换弹、搜刮、回血、背包、重开战局）无崩溃；`ctest` 与 `--bench` 回归通过。
+
 ## M3 摸金闭环（2026-12-26）
 
 - 新增 `config/items.json`（7 种物品、4 张加权搜刮表）与 `config/raid.json`（6 个容器、4 个哨兵、撤离点与 AI 参数），全部数据驱动。

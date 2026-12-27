@@ -42,9 +42,9 @@
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
-./build/Release/tightloop.exe   # MSVC
-# 或 ./build/tightloop.exe      # MinGW
 ```
+
+构建完成后**直接双击项目根目录的 `start.bat`** 即可运行（出错时会保留窗口显示原因）；也可以双击 `build\Release\tightloop.exe`——程序会自动从 exe 位置向上定位项目根目录，因此无需手动切换工作目录。命令行也可运行 `./build/Release/tightloop.exe`（MSVC）。
 
 窗口标题栏实时显示帧时间统计；按 `ESC` 退出。
 
